@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tournoi de belote</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111c33;
+      --panel-2: #17233d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.12);
+      --shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(250,204,21,0.16), transparent 35%),
+        radial-gradient(circle at bottom right, rgba(34,197,94,0.14), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 28px 32px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15,23,42,0.85);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button, .file-label {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #0f172a;
+      background: var(--accent);
+      box-shadow: 0 8px 24px rgba(250,204,21,0.18);
+      transition: transform .15s ease, opacity .15s ease, background .15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    button:hover, .file-label:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    button.secondary { background: #334155; color: var(--text); box-shadow: none; }
+    button.success { background: var(--accent-2); color: #052e16; }
+    button.danger { background: var(--danger); color: white; box-shadow: none; }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+    button.screen-mode-btn.active { background: var(--accent); color: #0f172a; border-color: transparent; }
+
+    main { padding: 28px 32px 60px; max-width: 1400px; margin: 0 auto; }
+
+    body.screen-active {
+      overflow: hidden;
+    }
+
+    body.screen-active header {
+      display: none;
+    }
+
+    body.screen-active main {
+      max-width: none;
+      height: 100vh;
+      padding: 14px 24px;
+      overflow: hidden;
+    }
+
+    body.screen-active #screen.view.active {
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(17,28,51,0.88);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    @media (max-width: 980px) {
+      .span-4, .span-5, .span-7, .span-8 { grid-column: span 12; }
+      header, main { padding-left: 18px; padding-right: 18px; }
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h3 { margin: 0 0 12px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(250,204,21,0.14);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      background: rgba(15,23,42,0.8);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: rgba(250,204,21,0.75);
+      box-shadow: 0 0 0 4px rgba(250,204,21,0.12);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 760px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    .teams-list, .rounds-list { display: grid; gap: 10px; }
+
+    .team-item, .match-item, .stat-item {
+      background: rgba(255,255,255,0.045);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .team-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .team-name { font-weight: 800; }
+    .players { color: var(--muted); font-size: 14px; margin-top: 3px; }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .empty { color: var(--muted); padding: 18px; border: 1px dashed var(--border); border-radius: 18px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 18px;
+    }
+
+    th, td {
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      background: rgba(255,255,255,0.04);
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    td.rank { font-size: 22px; font-weight: 900; color: var(--accent); width: 70px; }
+    td.score { font-weight: 900; font-size: 20px; }
+
+    .match-item {
+      display: grid;
+      grid-template-columns: 96px 1fr 120px 42px 120px 1fr;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .match-table {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(250,204,21,0.14);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 1000;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+
+    .match-team {
+      font-weight: 800;
+      min-width: 0;
+    }
+
+    .match-team.right { text-align: right; }
+    .vs { text-align: center; color: var(--accent); font-weight: 900; }
+
+    .match-item input { text-align: center; font-size: 18px; font-weight: 900; }
+
+    @media (max-width: 760px) {
+      .match-item {
+        grid-template-columns: 1fr 1fr;
+      }
+      .match-table { grid-column: 1 / -1; justify-content: flex-start; }
+      .match-team.right { text-align: left; }
+      .vs { display: none; }
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-item strong {
+      display: block;
+      font-size: 28px;
+      margin-top: 4px;
+    }
+
+    .screen-mode {
+      height: 100%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(250px, 30vw) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+      overflow: hidden;
+    }
+
+    .screen-title {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 6px 20px 10px;
+      min-height: 0;
+    }
+
+    .screen-title h2 {
+      display: block;
+      font-size: clamp(34px, 4.5vw, 68px);
+      margin: 0;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .screen-title p {
+      margin: 12px 0 0;
+      font-size: clamp(18px, 2vw, 28px);
+      color: var(--muted);
+    }
+
+    .podium {
+      grid-column: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-auto-rows: minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .podium-card {
+      border-radius: 26px;
+      padding: clamp(14px, 1.5vw, 22px);
+      text-align: left;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035));
+      box-shadow: var(--shadow);
+      min-height: 150px;
+      display: grid;
+      grid-template-columns: clamp(74px, 7vw, 110px) minmax(0, 1fr);
+      gap: clamp(12px, 1.4vw, 20px);
+      align-items: center;
+    }
+
+    .podium-card.first { border-color: rgba(250,204,21,0.65); }
+
+    .podium-left {
+      height: 100%;
+      min-height: 112px;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15,23,42,0.42);
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+    }
+
+    .podium-medal {
+      font-size: clamp(28px, 3vw, 46px);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .podium-rank {
+      font-size: clamp(26px, 3vw, 44px);
+      font-weight: 1000;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .podium-info {
+      min-width: 0;
+      padding-right: 4px;
+    }
+
+    .podium-team {
+      font-size: clamp(20px, 2.2vw, 34px);
+      font-weight: 1000;
+      line-height: 1.08;
+      overflow-wrap: anywhere;
+    }
+
+    .podium-players {
+      color: var(--muted);
+      font-size: clamp(13px, 1.1vw, 18px);
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .podium-score {
+      margin-top: 12px;
+      font-size: clamp(26px, 3vw, 46px);
+      font-weight: 1000;
+      line-height: 1;
+    }
+
+    .screen-side-card {
+      border-radius: 26px;
+      padding: clamp(18px, 2vw, 28px);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035));
+      box-shadow: var(--shadow);
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .screen-side-card .label {
+      color: var(--muted);
+      font-size: clamp(13px, 1.1vw, 18px);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .screen-side-card .big {
+      margin-top: 10px;
+      font-size: clamp(36px, 5vw, 78px);
+      font-weight: 1000;
+      line-height: .95;
+      color: var(--accent);
+    }
+
+    .screen-side-card .text {
+      margin-top: 12px;
+      color: var(--text);
+      font-size: clamp(16px, 1.4vw, 22px);
+      line-height: 1.25;
+    }
+
+    .screen-matches-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .screen-match-card {
+      border-radius: 24px;
+      padding: clamp(16px, 1.5vw, 24px);
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.055);
+      display: grid;
+      grid-template-columns: clamp(86px, 8vw, 128px) minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: clamp(12px, 1.6vw, 28px);
+      align-items: center;
+    }
+
+    .screen-match-index {
+      color: var(--accent);
+      font-weight: 1000;
+      font-size: clamp(18px, 1.5vw, 28px);
+      margin-bottom: 6px;
+    }
+
+    .screen-match-table {
+      min-height: clamp(58px, 5vw, 82px);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(250,204,21,0.14);
+      border: 1px solid rgba(250,204,21,0.28);
+      color: var(--accent);
+      font-weight: 1000;
+      font-size: clamp(17px, 1.4vw, 24px);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .screen-match-team {
+      font-weight: 1000;
+      font-size: clamp(22px, 2.5vw, 42px);
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+
+    .screen-match-team.right { text-align: right; }
+
+    .screen-match-players {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: clamp(13px, 1.1vw, 18px);
+      overflow-wrap: anywhere;
+    }
+
+    .screen-match-vs {
+      width: clamp(52px, 5vw, 82px);
+      height: clamp(52px, 5vw, 82px);
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 1000;
+      font-size: clamp(16px, 1.2vw, 22px);
+      box-shadow: 0 12px 30px rgba(250,204,21,0.18);
+    }
+
+    .screen-empty-message {
+      border-radius: 28px;
+      padding: clamp(28px, 4vw, 60px);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: clamp(22px, 2vw, 34px);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    #bigRanking {
+      grid-column: 2;
+      min-height: 0;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 18px;
+    }
+
+    .side-ranking-title {
+      margin: 0 0 12px;
+      flex-shrink: 0;
+    }
+
+    .big-ranking table { font-size: clamp(18px, 1.5vw, 26px); }
+    .big-ranking th {
+      font-size: clamp(12px, 1vw, 16px);
+    }
+    .big-ranking td.rank { font-size: clamp(26px, 2.8vw, 46px); }
+    .big-ranking td.score { font-size: clamp(24px, 2.4vw, 42px); }
+
+    @media (max-width: 980px) {
+      body.screen-active main {
+        padding: 10px 14px;
+      }
+
+      .screen-mode {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+
+      .podium {
+        grid-column: 1;
+        grid-template-columns: repeat(3, 1fr);
+        grid-auto-rows: auto;
+      }
+
+      .podium-card {
+        min-height: 118px;
+        padding: 12px;
+        grid-template-columns: 70px minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .podium-left {
+        min-height: 92px;
+        border-radius: 18px;
+      }
+
+      #bigRanking {
+        grid-column: 1;
+        height: 100%;
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .podium {
+        grid-template-columns: 1fr;
+      }
+
+      .podium-card {
+        grid-template-columns: 66px minmax(0, 1fr);
+      }
+
+      .screen-match-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+
+      .screen-match-table {
+        width: fit-content;
+        min-width: 110px;
+        margin: 0 auto;
+        padding: 0 14px;
+      }
+
+      .screen-match-team.right {
+        text-align: center;
+      }
+
+      .screen-match-vs {
+        margin: 0 auto;
+      }
+
+      .screen-title h2 {
+        font-size: 38px;
+      }
+    }
+
+    .footer-tools {
+      margin-top: 22px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .file-input { display: none; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      color: var(--text);
+      display: none;
+      z-index: 100;
+      max-width: 420px;
+    }
+
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Tournoi de belote</h1>
+      <p>Équipes, tirages, scores et classement général</p>
+    </div>
+    <nav>
+      <button class="secondary tab-btn active" data-view="setup">Équipes</button>
+      <button class="secondary tab-btn" data-view="rounds">Tours & scores</button>
+      <button class="secondary tab-btn" data-view="ranking">Classement</button>
+      <button class="secondary tab-btn" data-view="screen">Grand écran</button>
+      <button id="openScreenTabBtn" class="success">🖥️ Ouvrir écran 2</button>
+      <button id="showRankingScreenBtn" class="ghost screen-mode-btn" title="Raccourci : 1 ou C">🏆 Classement</button>
+      <button id="showMatchesScreenBtn" class="ghost screen-mode-btn" title="Raccourci : 2 ou R">♠️ Rencontres</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="setup" class="view active">
+      <div class="grid">
+        <div class="card span-5">
+          <h2>➕ Encoder une équipe</h2>
+          <div class="form-row">
+            <div>
+              <label for="player1">Joueur 1</label>
+              <input id="player1" placeholder="Ex. Jean" autocomplete="off" />
+            </div>
+            <div>
+              <label for="player2">Joueur 2</label>
+              <input id="player2" placeholder="Ex. Luc" autocomplete="off" />
+            </div>
+            <button id="addTeamBtn">Ajouter</button>
+          </div>
+          <p class="muted small">Le nom de l'équipe sera généré automatiquement à partir des deux joueurs. Il est possible de le modifier ensuite.</p>
+
+          <div class="actions">
+            <button id="randomFirstRoundBtn" class="success">🎲 Tirer le 1er tour</button>
+            <button id="resetTournamentBtn" class="danger">Réinitialiser</button>
+          </div>
+        </div>
+
+        <div class="card span-7">
+          <h2>👥 Équipes inscrites <span id="teamCount" class="pill">0 équipe</span></h2>
+          <div id="teamsList" class="teams-list"></div>
+        </div>
+
+        <div class="card span-12">
+          <h2>💾 Sauvegarde</h2>
+          <p class="muted">Le tournoi est sauvegardé automatiquement dans ce navigateur et synchronisé entre les onglets ouverts sur ce même fichier. Vous pouvez aussi exporter/importer un fichier JSON pour l'utiliser sur un autre ordinateur.</p>
+          <div class="actions">
+            <button id="exportBtn" class="secondary">Exporter</button>
+            <label class="file-label secondary" for="importFile">Importer</label>
+            <input id="importFile" class="file-input" type="file" accept="application/json" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rounds" class="view">
+      <div class="grid">
+        <div class="card span-12">
+          <h2>♠️ Tours & scores</h2>
+          <div class="stats-grid">
+            <div class="stat-item"><span class="muted">Équipes</span><strong id="statTeams">0</strong></div>
+            <div class="stat-item"><span class="muted">Tours créés</span><strong id="statRounds">0</strong></div>
+            <div class="stat-item"><span class="muted">Tours clôturés</span><strong id="statClosedRounds">0</strong></div>
+            <div class="stat-item"><span class="muted">Matchs joués</span><strong id="statMatches">0</strong></div>
+          </div>
+          <div class="actions">
+            <button id="nextRoundBtn" class="success">⚔️ Lancer le tour suivant selon le classement</button>
+            <button id="openRankingBtn" class="secondary">Voir le classement</button>
+          </div>
+        </div>
+
+        <div id="roundsContainer" class="span-12 rounds-list"></div>
+      </div>
+    </section>
+
+    <section id="ranking" class="view">
+      <div class="card">
+        <h2>🏆 Classement général</h2>
+        <div id="rankingTable"></div>
+        <div class="footer-tools">
+          <p class="muted small">Classement trié uniquement sur le nombre total de points réalisés.</p>
+          <button id="screenBtn" class="success">Afficher en grand écran</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen" class="view">
+      <div class="screen-mode">
+        <div class="screen-title">
+          <h2>🏆 Classement général</h2>
+          <p id="screenSubtitle">Tournoi de belote</p>
+        </div>
+        <div id="podium" class="podium"></div>
+        <div id="bigRanking" class="card big-ranking"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+const KEY='tournoi-belote-v1';
+let state=load()||empty(); defaults(state);
+let chan=null, applying=false, scrollTimer=null, resetScroll=false;
+try{chan='BroadcastChannel'in window?new BroadcastChannel('tournoi-belote-sync'):null;}catch{chan=null;}
+const $=id=>document.getElementById(id);
+const els={p1:$('player1'),p2:$('player2'),add:$('addTeamBtn'),rnd1:$('randomFirstRoundBtn'),reset:$('resetTournamentBtn'),teams:$('teamsList'),teamCount:$('teamCount'),rounds:$('roundsContainer'),rank:$('rankingTable'),podium:$('podium'),big:$('bigRanking'),sTeams:$('statTeams'),sRounds:$('statRounds'),sClosed:$('statClosedRounds'),sMatches:$('statMatches'),next:$('nextRoundBtn'),openRank:$('openRankingBtn'),screen:$('screenBtn'),openScreen:$('openScreenTabBtn'),btnRank:$('showRankingScreenBtn'),btnMatches:$('showMatchesScreenBtn'),export:$('exportBtn'),import:$('importFile'),toast:$('toast'),subtitle:$('screenSubtitle')};
+
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+els.add.onclick=addTeam; els.p1.onkeydown=e=>{if(e.key==='Enter')addTeam();}; els.p2.onkeydown=e=>{if(e.key==='Enter')addTeam();};
+els.rnd1.onclick=createFirstRound; els.next.onclick=createNextRound; els.openRank.onclick=()=>showView('ranking'); els.screen.onclick=()=>showView('screen');
+els.openScreen.onclick=openScreenTab; els.btnRank.onclick=()=>setMode('ranking'); els.btnMatches.onclick=()=>setMode('matches'); els.reset.onclick=resetTournament; els.export.onclick=exportTournament; els.import.onchange=importTournament;
+window.addEventListener('resize',updateScreenHeight); window.addEventListener('storage',storageSync); window.addEventListener('keydown',keys);
+if(chan)chan.onmessage=e=>{if(e.data&&e.data.type==='state')applyRemote(e.data.state);};
+updateScreenHeight(); render(); if(location.hash==='#screen')showView('screen');
+
+function empty(){return{teams:[],rounds:[],createdAt:new Date().toISOString(),screenMode:'ranking'};}
+function defaults(s){if(!Array.isArray(s.teams))s.teams=[]; if(!Array.isArray(s.rounds))s.rounds=[]; if(!s.createdAt)s.createdAt=new Date().toISOString(); if(!s.screenMode)s.screenMode='ranking';}
+function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());}
+function load(){try{let r=localStorage.getItem(KEY);return r?JSON.parse(r):null;}catch{return null;}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state)); if(chan&&!applying)chan.postMessage({type:'state',state});}
+function persist(msg=true){save(); render(); if(msg)toast('Tournoi sauvegardé.');}
+function applyRemote(s){if(!s||!Array.isArray(s.teams)||!Array.isArray(s.rounds))return; defaults(s); applying=true; state=s; render(); applying=false;}
+function storageSync(e){if(e.key!==KEY||!e.newValue)return; try{applyRemote(JSON.parse(e.newValue));}catch{}}
+function toast(t){els.toast.textContent=t; els.toast.classList.add('show'); setTimeout(()=>els.toast.classList.remove('show'),2500);}
+function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');}
+
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active')); $(v).classList.add('active'); document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===v)); document.body.classList.toggle('screen-active',v==='screen'); updateScreenHeight(); stopAutoScroll(); if(v==='screen'){history.replaceState(null,'','#screen'); setTimeout(()=>{window.scrollTo({top:0,behavior:'smooth'}); startAutoScroll();},250);} else if(location.hash==='#screen'){history.replaceState(null,'',location.href.split('#')[0]);} render();}
+function updateScreenHeight(){let h=document.body.classList.contains('screen-active')?0:(document.querySelector('header')?.offsetHeight||0); document.documentElement.style.setProperty('--header-height',h+'px');}
+function keys(e){let tag=e.target?.tagName?.toLowerCase(),typing=['input','textarea','select'].includes(tag)||e.target?.isContentEditable,k=e.key.toLowerCase(); if(e.key==='Escape'&&document.body.classList.contains('screen-active')){showView('ranking');return;} if(typing)return; if(k==='1'||k==='c'){e.preventDefault();setMode('ranking');} if(k==='2'||k==='r'||k==='p'){e.preventDefault();setMode('matches');}}
+function setMode(m){state.screenMode=m; persist(false); toast(m==='ranking'?'Écran 2 : classement général.':'Écran 2 : prochaines rencontres.');}
+function syncButtons(){els.btnRank.classList.toggle('active',state.screenMode==='ranking'); els.btnMatches.classList.toggle('active',state.screenMode==='matches');}
+function openScreenTab(){save(); window.open(location.href.split('#')[0]+'#screen','_blank');}
+
+function addTeam(){let a=els.p1.value.trim(),b=els.p2.value.trim(); if(!a||!b){toast('Encodez les deux joueurs de l’équipe.');return;} state.teams.push({id:id(),name:a+' & '+b,player1:a,player2:b}); els.p1.value=''; els.p2.value=''; els.p1.focus(); persist();}
+function updateTeam(teamId,field,value){let t=state.teams.find(x=>x.id===teamId); if(!t)return; t[field]=value.trim(); if(field==='player1'||field==='player2')t.name=(t.player1||'Joueur 1')+' & '+(t.player2||'Joueur 2'); persist(false);}
+function removeTeam(teamId){if(state.rounds.length){toast('Impossible de supprimer une équipe après le début du tournoi.');return;} state.teams=state.teams.filter(t=>t.id!==teamId); persist();}
+function createFirstRound(){if(state.rounds.length){toast('Le premier tour existe déjà.');return;} if(state.teams.length<2){toast('Il faut au moins 2 équipes.');return;} state.rounds.push(buildRound(shuffle(state.teams.map(t=>t.id)),true)); persist(); showView('rounds');}
+function createNextRound(){if(!state.rounds.length){createFirstRound();return;} let last=state.rounds[state.rounds.length-1]; if(!complete(last)){toast('Encodez tous les scores du tour en cours avant de lancer le suivant.');return;} state.rounds.push(buildRound(ranking().map(r=>r.team.id),false)); persist(); toast('Tour '+state.rounds.length+' créé selon le classement.');}
+function buildRound(ids,isRandom){ids=[...ids]; let matches=[]; while(ids.length>1)matches.push({id:id(),teamAId:ids.shift(),teamBId:ids.shift(),scoreA:'',scoreB:''}); if(ids.length)matches.push({id:id(),teamAId:ids.shift(),teamBId:null,scoreA:'',scoreB:''}); return{id:id(),number:state.rounds.length+1,isRandom,createdAt:new Date().toISOString(),matches};}
+function updateScore(roundId,matchId,side,value){let m=state.rounds.find(r=>r.id===roundId)?.matches.find(x=>x.id===matchId); if(!m)return; let n=value===''?'':Math.max(0,Number(value)); m[side]=Number.isNaN(n)?'':n; persist(false);}
+function complete(round){return round.matches.every(m=>!m.teamBId||(m.scoreA!==''&&m.scoreB!==''));}
+function team(id){return state.teams.find(t=>t.id===id);}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function ranking(){let map=new Map(); state.teams.forEach(t=>map.set(t.id,{team:t,played:0,totalPoints:0})); state.rounds.forEach(r=>r.matches.forEach(m=>{if(!m.teamBId||m.scoreA===''||m.scoreB==='')return; let a=map.get(m.teamAId),b=map.get(m.teamBId); if(!a||!b)return; a.played++; b.played++; a.totalPoints+=Number(m.scoreA); b.totalPoints+=Number(m.scoreB);})); return [...map.values()].sort((a,b)=>b.totalPoints-a.totalPoints||a.team.name.localeCompare(b.team.name,'fr'));}
+
+function render(){renderTeams(); renderRounds(); renderRanking(); renderScreen(); renderStats(); syncButtons(); els.rnd1.disabled=state.rounds.length>0||state.teams.length<2; els.next.disabled=state.teams.length<2;}
+function renderTeams(){els.teamCount.textContent=state.teams.length+' équipe'+(state.teams.length>1?'s':''); if(!state.teams.length){els.teams.innerHTML='<div class="empty">Aucune équipe encodée pour le moment.</div>';return;} els.teams.innerHTML=state.teams.map(t=>'<div class="team-item"><div style="flex:1;display:grid;gap:8px;grid-template-columns:1fr 1fr 1fr"><div><label>Nom équipe</label><input value="'+esc(t.name)+'" onchange="updateTeam(\''+t.id+'\',\'name\',this.value)"></div><div><label>Joueur 1</label><input value="'+esc(t.player1)+'" onchange="updateTeam(\''+t.id+'\',\'player1\',this.value)" '+(state.rounds.length?'disabled':'')+'></div><div><label>Joueur 2</label><input value="'+esc(t.player2)+'" onchange="updateTeam(\''+t.id+'\',\'player2\',this.value)" '+(state.rounds.length?'disabled':'')+'></div></div><button class="ghost" onclick="removeTeam(\''+t.id+'\')">✕</button></div>').join('');}
+function renderRounds(){if(!state.rounds.length){els.rounds.innerHTML='<div class="card empty">Aucun tour créé. Commencez par tirer le premier tour depuis la page Équipes.</div>';return;} els.rounds.innerHTML=state.rounds.map(r=>'<div class="card"><h2>Tour '+r.number+' <span class="pill">'+(r.isRandom?'Tirage aléatoire':'Selon classement')+'</span> <span class="pill">'+(complete(r)?'Clôturé':'En cours')+'</span></h2>'+r.matches.map((m,i)=>matchHtml(r,m,i+1)).join('')+'</div>').join('');}
+function matchHtml(r,m,n){let a=team(m.teamAId),b=team(m.teamBId); if(!b)return '<div class="match-item"><div class="match-table">Table '+n+'</div><div class="match-team">'+esc(a?.name||'Équipe inconnue')+'</div><div></div><div class="vs">EXEMPT</div><div></div><div class="muted">Pas d\'adversaire pour ce tour</div></div>'; return '<div class="match-item"><div class="match-table">Table '+n+'</div><div class="match-team">'+esc(a?.name||'Équipe inconnue')+'</div><input type="number" min="0" value="'+m.scoreA+'" placeholder="Score" onchange="updateScore(\''+r.id+'\',\''+m.id+'\',\'scoreA\',this.value)"><div class="vs">VS</div><input type="number" min="0" value="'+m.scoreB+'" placeholder="Score" onchange="updateScore(\''+r.id+'\',\''+m.id+'\',\'scoreB\',this.value)"><div class="match-team right">'+esc(b.name)+'</div></div>';}
+function renderRanking(){let rows=ranking(); els.rank.innerHTML=rows.length?table(rows,0,false):'<div class="empty">Aucune équipe à classer.</div>';}
+function renderStats(){let played=state.rounds.flatMap(r=>r.matches).filter(m=>m.teamBId&&m.scoreA!==''&&m.scoreB!=='').length; els.sTeams.textContent=state.teams.length; els.sRounds.textContent=state.rounds.length; els.sClosed.textContent=state.rounds.filter(complete).length; els.sMatches.textContent=played;}
+
+function renderScreen(){stopAutoScroll(); state.screenMode==='matches'?screenMatches():screenRanking();}
+function screenRanking(){let rows=ranking(),closed=state.rounds.filter(complete).length; document.querySelector('.screen-title h2').textContent='🏆 Classement général'; els.subtitle.textContent=state.teams.length+' équipes · '+closed+' tour'+(closed>1?'s':'')+' clôturé'+(closed>1?'s':''); let top=rows.slice(0,3); if(!top.length){els.podium.innerHTML=''; els.big.innerHTML='<div class="empty">Aucune équipe à afficher.</div>';return;} els.podium.innerHTML=top.map((r,i)=>podiumCard(r,i+1)).join(''); els.big.innerHTML=rows.length>3?'<h2 class="side-ranking-title">Suite du classement</h2>'+table(rows.slice(3),3,true):'<div class="empty">Toutes les équipes sont dans le podium.</div>'; if(document.body.classList.contains('screen-active'))setTimeout(startAutoScroll,250);}
+function podiumCard(r,rank){let medal=rank===1?'🥇':rank===2?'🥈':'🥉',cls=rank===1?'first':rank===2?'second':'third'; return '<div class="podium-card '+cls+'"><div class="podium-left"><div class="podium-medal">'+medal+'</div><div class="podium-rank">'+rank+'</div></div><div class="podium-info"><div class="podium-team">'+esc(r.team.name)+'</div><div class="podium-players">'+esc(r.team.player1)+' · '+esc(r.team.player2)+'</div><div class="podium-score">'+r.totalPoints+' pts</div></div></div>';}
+function screenMatches(){let r=state.rounds.find(x=>!complete(x)); document.querySelector('.screen-title h2').textContent='♠️ Prochaines rencontres'; els.subtitle.textContent=r?'Tour '+r.number:'Aucun tour en cours'; if(!r){els.podium.innerHTML='<div class="screen-side-card"><div class="label">Affichage</div><div class="big">♠️</div><div class="text">Prochaines rencontres</div></div>'; els.big.innerHTML='<div class="screen-empty-message">Aucune rencontre à venir.<br>Créez ou lancez le prochain tour depuis l’écran maître.</div>';return;} let n=r.matches.filter(m=>m.teamBId).length; els.podium.innerHTML='<div class="screen-side-card"><div class="label">Tour</div><div class="big">'+r.number+'</div><div class="text">'+n+' rencontre'+(n>1?'s':'')+'</div></div><div class="screen-side-card"><div class="label">Affichage écran 2</div><div class="big">♠️</div><div class="text">Prochaines rencontres</div></div><div class="screen-side-card"><div class="label">Raccourcis maître</div><div class="text">1 ou C : classement<br>2 ou R : rencontres</div></div>'; els.big.innerHTML='<h2 class="side-ranking-title">Rencontres du tour '+r.number+'</h2><div class="screen-matches-list">'+r.matches.map((m,i)=>screenMatch(m,i+1)).join('')+'</div>'; if(document.body.classList.contains('screen-active'))setTimeout(startAutoScroll,250);}
+function screenMatch(m,n){let a=team(m.teamAId),b=team(m.teamBId); if(!b)return '<div class="screen-match-card"><div class="screen-match-table">Table '+n+'</div><div><div class="screen-match-team">'+esc(a?.name||'Équipe inconnue')+'</div><div class="screen-match-players">'+esc(a?.player1||'')+' · '+esc(a?.player2||'')+'</div></div><div class="screen-match-vs">OFF</div><div><div class="screen-match-team right">Exempt</div></div></div>'; return '<div class="screen-match-card"><div class="screen-match-table">Table '+n+'</div><div><div class="screen-match-team">'+esc(a?.name||'Équipe inconnue')+'</div><div class="screen-match-players">'+esc(a?.player1||'')+' · '+esc(a?.player2||'')+'</div></div><div class="screen-match-vs">VS</div><div><div class="screen-match-team right">'+esc(b.name)+'</div><div class="screen-match-players" style="text-align:right">'+esc(b.player1)+' · '+esc(b.player2)+'</div></div></div>';}
+function table(rows,start,big){return '<table><thead><tr><th>Place</th><th>Équipe</th><th>Matchs joués</th><th>Total points réalisés</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td class="rank">'+(start+i+1)+'</td><td><div class="team-name">'+esc(r.team.name)+'</div>'+(big?'':'<div class="players">'+esc(r.team.player1)+' · '+esc(r.team.player2)+'</div>')+'</td><td>'+r.played+'</td><td class="score">'+r.totalPoints+'</td></tr>').join('')+'</tbody></table>';}
+
+function startAutoScroll(){let p=els.big; if(!p||p.scrollHeight<=p.clientHeight+5)return; p.scrollTop=0; resetScroll=false; scrollTimer=setInterval(()=>{if(!document.body.classList.contains('screen-active')){stopAutoScroll();return;} let max=p.scrollHeight-p.clientHeight; if(p.scrollTop>=max-2){if(!resetScroll){resetScroll=true; setTimeout(()=>{p.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>resetScroll=false,900);},1200);} return;} if(!resetScroll)p.scrollTop+=1;},35);}
+function stopAutoScroll(){if(scrollTimer){clearInterval(scrollTimer);scrollTimer=null;} resetScroll=false;}
+function resetTournament(){if(!confirm('Voulez-vous vraiment réinitialiser tout le tournoi ?'))return; state=empty(); persist(); showView('setup');}
+function exportTournament(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a'); a.href=url; a.download='tournoi-belote-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);}
+function importTournament(e){let f=e.target.files[0]; if(!f)return; let reader=new FileReader(); reader.onload=()=>{try{let s=JSON.parse(reader.result); defaults(s); if(!Array.isArray(s.teams)||!Array.isArray(s.rounds))throw Error(); state=s; persist(); toast('Tournoi importé.');}catch{toast('Impossible d’importer ce fichier.');}}; reader.readAsText(f); e.target.value='';}
+window.updateTeam=updateTeam; window.removeTeam=removeTeam; window.updateScore=updateScore;
+</script>
+</body>
+</html>
